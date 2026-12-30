@@ -1,99 +1,45 @@
-const sections = document.querySelectorAll('section[id]');
+(function () {
+    const root = document.documentElement;
+    const themeButton = document.getElementById('theme-button');
+    const themeIcon = themeButton.querySelector('i');
 
-function scrollActive() {
-    const scrollY = window.pageYOffset;
-    sections.forEach(current => {
-        const sectionHeight = current.offsetHeight;
-        const sectionTop = current.offsetTop - 60;
-        let sectionId = current.getAttribute('id')
-        const navLink = document.querySelector('.nav__menu a[href*=' + sectionId + ']')
-        if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight && navLink) {
-            navLink.classList.add('active-link');
-        } else {
-            if (navLink) {
-                navLink.classList.remove('active-link');
-            }
-        }
-    })
-}
-
-window.addEventListener('scroll', scrollActive);
-
-
-function scrollTop() {
-    const scrollTop = document.getElementById('scroll-top');
-    if (this.scrollY >= 200) {
-        scrollTop.classList.add('show-scroll');
-    } else {
-        scrollTop.classList.remove('show-scroll');
-    }
-}
-window.addEventListener('scroll', scrollTop);
-
-const themeButton = document.getElementById('theme-button');
-const themeButtonDesktop = document.getElementById('theme-button-desktop');
-const darkTheme = 'dark-theme';
-const iconTheme = 'bx-sun'
-
-const selectedTheme = localStorage.getItem('selected-theme');
-const selectedIcon = localStorage.getItem('selected-icon');
-
-const getCurrentTheme = () => document.body.classList.contains(darkTheme) ? 'dark' : 'light';
-const getCurrentIcon = () => themeButton.classList.contains(iconTheme) ? 'bx-moon' : 'bx-sun';
-const getCurrentDesktopIcon = () => themeButtonDesktop.classList.contains(iconTheme) ? 'bx-moon' : 'bx-sun';
-
-if (selectedTheme) {
-    document.body.classList[selectedTheme === 'dark' ? 'add' : 'remove'](darkTheme);
-    themeButton.classList[selectedIcon === 'bx-moon' ? 'add' : 'remove'](iconTheme);
-    themeButtonDesktop.classList[selectedIcon === 'bx-moon' ? 'add' : 'remove'](iconTheme);
-}
-
-themeButton.addEventListener('click', () => {
-    document.body.classList.toggle(darkTheme);
-    themeButton.classList.toggle(iconTheme);
-
-    localStorage.setItem('selected-theme', getCurrentTheme());
-    localStorage.setItem('selected-icon', getCurrentIcon());
-});
-
-themeButtonDesktop.addEventListener('click', () => {
-    document.body.classList.toggle(darkTheme);
-    themeButton.classList.toggle(iconTheme);
-
-    localStorage.setItem('selected-theme', getCurrentTheme());
-    localStorage.setItem('selected-icon', getCurrentDesktopIcon());
-});
-
-function scaleCv() {
-    document.body.classList.add('scale-cv');
-}
-
-function removeScaleCv() {
-    document.body.classList.remove('scale-cv');
-}
-let resumeButton = document.getElementById('resume-download');
-
-let opt = {
-    margin: 4,
-    filename: 'DinhPhungQuocCv.pdf' ,
-    image: {type: 'jpeg', quality: 0.98},
-    html2canvas: {scale: 4},
-    isPDF: {format: 'a4', orientation: 'portrait'}
-}
-let areaCv = document.getElementById('area-cv');
-function generateResume() {
-    html2pdf().set(opt).from(areaCv).save();
-}
-
-resumeButton.addEventListener('click', () => {
-    let width = screen.width;
-    if (width >= 968) {
-        scaleCv();
-        generateResume();
-        setTimeout(removeScaleCv, 3000);
-    } else  {
-        resumeButton.href = "./assets/pdf/DinhPhungQuocCv.pdf";
-        resumeButton.download = "";
+    function showTheme(theme) {
+        const dark = theme === 'dark';
+        root.dataset.theme = theme;
+        themeIcon.className = dark ? 'ri-sun-line' : 'ri-moon-line';
+        themeButton.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
     }
 
-})
+    showTheme(root.dataset.theme || 'light');
+
+    themeButton.addEventListener('click', () => {
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        showTheme(next);
+        try {
+            localStorage.setItem('selected-theme', next);
+        } catch (e) { /* storage blocked: the choice lasts for this visit only */ }
+    });
+
+    // Highlight the menu link of the section being read
+    const links = [...document.querySelectorAll('.nav__link')];
+    const sections = links.map(link => document.querySelector(link.getAttribute('href')));
+
+    function markActive() {
+        const line = window.innerHeight * 0.35;
+        const atEnd = window.innerHeight + window.scrollY >= root.scrollHeight - 4;
+        let active = -1;
+        sections.forEach((section, i) => {
+            if (section.getBoundingClientRect().top <= line) active = i;
+        });
+        if (atEnd) active = sections.length - 1;
+        links.forEach((link, i) => {
+            link.classList.toggle('active-link', i === active);
+            if (i === active) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
+        });
+    }
+
+    window.addEventListener('scroll', markActive, { passive: true });
+    window.addEventListener('resize', markActive);
+    markActive();
+})();
